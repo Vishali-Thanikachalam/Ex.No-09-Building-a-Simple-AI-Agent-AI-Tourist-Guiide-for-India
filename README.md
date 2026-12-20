@@ -17,68 +17,189 @@ In this experiment, an **AI Tourist Agent for India** is built as a **goal-based
 
 ## Procedure
 
-### Step 1: Import Required Libraries
-* `textwrap` – used only to neatly wrap long destination descriptions to a fixed line width while printing the itinerary.
 
-<img width="584" height="34" alt="image" src="https://github.com/user-attachments/assets/d7bd1246-346f-41f8-aec1-fddca7a8e120" />
+### Step 1: Import Required Library
 
-### Step 2: Define the Agent's Knowledge Base (Destination Database)
-* The agent's environment knowledge is stored as a list of dictionaries, one per Indian destination.
-* Each destination has a **category** (`heritage`, `spiritual`, `beach`, `hill_station`, `adventure`, `nature`, `wildlife`), an **estimated cost per day**, the **best travel season**, and a **short description**.
-* This knowledge base plays the same role for the agent that the environment model plays for any goal-based agent — it is what the agent reasons over to choose its actions.
+Import the textwrap library to format destination descriptions.
 
-<img width="619" height="236" alt="image" src="https://github.com/user-attachments/assets/4182dfe7-9114-4557-a80f-a8756a48b2f5" />
+```python
+from textwrap import fill
+```
 
-<img width="615" height="347" alt="image" src="https://github.com/user-attachments/assets/320ffc13-4890-4761-9499-34426c329b35" />
+### Step 2: Create the Knowledge Base
 
-#### Destination Knowledge Base Summary
-The table below summarises the destinations available to the agent:
+Create a dictionary containing tourist destinations, estimated daily costs, suitable travel seasons and descriptions.
 
-<img width="673" height="213" alt="image" src="https://github.com/user-attachments/assets/c5fea0c9-95f2-482f-a1fb-d9cfafdcf2ea" />
+```python
+destinations = {
+    "heritage": [
+        ("Hampi", 1500, "October to February", "Ancient temples and historical ruins."),
+        ("Jaipur", 2500, "October to March", "Royal palaces and forts.")
+    ],
+    "beach": [
+        ("Puducherry", 2000, "October to March", "Beautiful beaches and French architecture."),
+        ("Goa", 3000, "November to February", "Beaches and water sports.")
+    ],
+    "adventure": [
+        ("Rishikesh", 2000, "September to May", "River rafting and adventure activities."),
+        ("Bir", 2500, "March to June", "Paragliding and mountain views.")
+    ],
+    "hill_station": [
+        ("Ooty", 1800, "March to June", "Tea gardens and scenic mountains."),
+        ("Munnar", 2200, "September to March", "Tea plantations and waterfalls.")
+    ],
+    "spiritual": [
+        ("Varanasi", 1500, "October to March", "Temples and sacred river ghats."),
+        ("Amritsar", 1800, "October to March", "Golden Temple and cultural heritage.")
+    ],
+    "nature": [
+        ("Wayanad", 1800, "October to May", "Forests, hills and waterfalls."),
+        ("Alleppey", 2500, "November to February", "Backwaters and houseboats.")
+    ],
+    "wildlife": [
+        ("Ranthambore", 2500, "October to March", "National park and wildlife safari."),
+        ("Kaziranga", 3000, "November to April", "One-horned rhinoceros and wildlife.")
+    ]
+}
+```
 
-### Step 3: Perceive — Read the Tourist's Goal / Preferences
-* The `perceive()` function represents the agent's sensors: it reads the tourist's profile (interest category, number of days, daily budget) and displays it back to confirm what was understood.
+### Step 3: Perceive – Identify Tourist Preferences
 
-<img width="585" height="109" alt="image" src="https://github.com/user-attachments/assets/81c0cc39-ba1f-4736-8a51-1eb1ba2ff3f8" />
+The agent receives the tourist's interest, number of travel days and daily budget.
 
-### Step 4: Reason — Filter and Rank Matching Destinations
-* The agent compares every destination in its knowledge base against the tourist's goal: same category and cost per day within the daily budget.
-* If nothing fits the exact budget, it falls back to all destinations of the requested category, sorted from cheapest to costliest, so the agent always tries to return a useful plan.
+```python
+def perceive(interest, days, budget):
+    print("\n--- Tourist Preferences ---")
+    print("Interest:", interest)
+    print("Duration:", days, "days")
+    print("Daily Budget: Rs.", budget)
+```
 
-<img width="615" height="148" alt="image" src="https://github.com/user-attachments/assets/ba53e68e-5fb0-4673-83cf-5b705751df15" />
+### Step 4: Reason – Select Suitable Destinations
 
-### Step 5: Plan — Build a Day-wise Itinerary
-* The agent allocates up to **3 days per destination** and moves to the next matching destination once those days are used, cycling back to the first if needed for longer trips.
-* Consecutive days at the same destination are merged into a single itinerary block, and the total estimated cost is calculated as it plans.
+Filter the destinations according to the tourist's interest and budget. Arrange the destinations in ascending order of cost.
 
-<img width="612" height="290" alt="image" src="https://github.com/user-attachments/assets/f793c485-908e-4e98-84ca-119671909652" />
+If no destination matches the budget, display a warning and consider the cheapest available alternatives.
 
-### Step 6: Act — Present the Recommendation to the Tourist
-* The `act()` function represents the agent's actuator: it prints a readable, day-wise itinerary with the destination, description, best season, and cost for each leg of the trip, followed by the total estimated cost.
+```python
+def reason(interest, budget):
+    places = destinations.get(interest, [])
 
-<img width="576" height="177" alt="image" src="https://github.com/user-attachments/assets/55712bdf-2b82-42b0-83f7-5b3eb7d94263" />
+    suitable = [p for p in places if p[1] <= budget]
 
-<img width="632" height="89" alt="image" src="https://github.com/user-attachments/assets/9a254225-96b6-4729-be35-29cac298c28d" />
+    if not suitable and places:
+        print("No destination fits your budget.")
+        print("Showing affordable alternatives above your budget.")
+        suitable = places
 
-### Step 7: The Agent Loop — Perceive → Reason → Plan → Act
-* `run_agent()` ties the four stages together into a single agent cycle, exactly as a real autonomous agent continuously perceives, reasons, and acts within its environment.
+    return sorted(suitable, key=lambda p: p[1])
+```
 
-<img width="432" height="89" alt="image" src="https://github.com/user-attachments/assets/0a46568e-9781-457b-8a10-e2a97a95c0a2" />
+### Step 5: Plan – Generate a Day-wise Itinerary
 
-### Step 8: Test the Agent with Sample Tourist Profiles
-* Three realistic tourist profiles are used to test the agent across different interests and budgets:
-  1. A budget heritage traveller
-  2. A mid-budget adventure seeker
-  3. A family looking for a beach holiday
+Allocate up to three days for each destination and calculate the estimated cost.
 
-<img width="616" height="241" alt="image" src="https://github.com/user-attachments/assets/17613086-5b61-44f1-8d85-cbbae85cfc4b" />
+```python
+def plan(places, days):
+    itinerary = []
+    day = 1
+    i = 0
 
----
+    while day <= days:
+        place = places[i % len(places)]
+
+        stay = min(3, days - day + 1)
+
+        if len(places) == 1:
+            stay = days - day + 1
+
+        itinerary.append((day, day + stay - 1, place))
+
+        day += stay
+        i += 1
+
+    return itinerary
+```
+
+### Step 6: Act – Display the Travel Plan
+
+Display the recommended destination, travel days, description, suitable season and estimated expenditure.
+
+```python
+def act(itinerary):
+    total = 0
+
+    print("\n--- Recommended Itinerary ---")
+
+    for start, end, place in itinerary:
+        name, cost, season, description = place
+
+        amount = cost * (end - start + 1)
+        total += amount
+
+        print(f"\nDay {start} to {end}: {name}")
+        print("Best Season:", season)
+        print("Description:", fill(description, width=60))
+        print("Estimated Cost: Rs.", amount)
+
+    print("\nTotal Estimated Cost: Rs.", total)
+```
+
+### Step 7: Implement the Agent Cycle
+
+Combine perception, reasoning, planning and action to complete the goal-based agent.
+
+```python
+def run_agent(interest, days, budget):
+    if days <= 0 or budget <= 0:
+        print("Please enter a valid duration and budget.")
+        return
+
+    perceive(interest, days, budget)
+
+    places = reason(interest.lower(), budget)
+
+    if not places:
+        print("No matching destinations found.")
+        return
+
+    itinerary = plan(places, days)
+
+    act(itinerary)
+```
+
+### Step 8: Test the Agent
+
+Test the AI agent using different tourist profiles.
+
+```python
+run_agent("heritage", 5, 2500)
+run_agent("adventure", 4, 3000)
+run_agent("beach", 6, 3000)
+```
+
+### Step 9: Accept User Input
+
+Allow the user to enter their own preferences and generate a personalised itinerary.
+
+```python
+print("\n--- AI Tourist Guide for India ---")
+
+print("Categories:", ", ".join(destinations.keys()))
+
+interest = input("Enter your interest: ")
+days = int(input("Enter number of days: "))
+budget = int(input("Enter daily budget: "))
+
+run_agent(interest, days, budget)
+```
 
 ## Output
 
 <img width="1907" height="1026" alt="image" src="https://github.com/user-attachments/assets/6a401457-90d3-4911-9ed9-abcd1b5eb3ba" />
 
+
+OUTPUT LINK: https://colab.research.google.com/drive/1DX1qQhT9nYYK1KvaJyueCx9OjDn_UjxM?usp=sharing
 ---
 
 ## Result
